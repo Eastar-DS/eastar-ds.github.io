@@ -23,9 +23,10 @@ export const IS_RESUME_PUBLIC = false;
 export const IS_RESUME_SHOWN = IS_RESUME_PUBLIC || import.meta.env.DEV;
 
 /**
- * 포트폴리오 공개. 이스타가 포트폴리오는 이력서와 따로 바로 공개하기로 정해서(2026-11-21) 늘 켜 둡니다.
+ * 포트폴리오 공개. 2026-11-21에 이력서와 따로 공개했다가, 2026-12-04 이스타가 가리기로 함(지원하는 회사마다 내용을 다르게 쓰고,
+ * 공개 페이지에 사업 숫자를 두지 않기 위해).
  * 포트폴리오 페이지(`pages/portfolio/[...path]`), 머리말 메뉴, 소개 링크, 이력서 연락처의 포트폴리오 링크, 글 끝의 「이 글과 이어진 프로젝트」,
  * 사이트맵, 공유 미리보기 그림(`/portfolio/og.png`), llms.txt가 모두 이 값 하나를 봅니다. 끄면 이것들이 함께 빠집니다.
  * 상수 값으로 분기가 사라지지 않게 타입을 `boolean`으로 둡니다.
  */
-export const IS_PORTFOLIO_SHOWN: boolean = true;
+export const IS_PORTFOLIO_SHOWN: boolean = false;
