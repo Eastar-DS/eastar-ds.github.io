@@ -86,7 +86,7 @@ const mountComments = (root: HTMLElement) => {
 
   const startReply = (item: CommentItem) => {
     replyTarget = { id: item.id, nickname: item.nickname };
-    replyText.textContent = `「${item.nickname}」님의 댓글에 답글을 씁니다.`;
+    replyText.textContent = `“${item.nickname}”님의 댓글에 답글을 씁니다.`;
     replyBox.hidden = false;
     contentInput.focus();
   };
@@ -115,7 +115,7 @@ const mountComments = (root: HTMLElement) => {
     if (item.id === newCommentId) element.dataset.new = "true";
 
     if (isTopLevel && "replies" in item) {
-      replyButton?.setAttribute("aria-label", `「${item.nickname}」님의 댓글에 답글 쓰기`);
+      replyButton?.setAttribute("aria-label", `“${item.nickname}”님의 댓글에 답글 쓰기`);
       replyButton?.addEventListener("click", () => startReply(item));
       replyList?.replaceChildren(...item.replies.map((reply) => createCommentElement(reply, false)));
       if (replyList) replyList.hidden = item.replies.length === 0;
