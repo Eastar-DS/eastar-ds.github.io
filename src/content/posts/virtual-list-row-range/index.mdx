@@ -37,7 +37,7 @@ import VirtualWindowDiagram from "@/modules/features/demo/VirtualWindowDiagram/i
 
 행 사이에는 1px 구분선도 있습니다. 둘째 행부터 위쪽 테두리로 긋기 때문에 그 행의 높이에 1px이 더해져요. 구분선 두께는 rem이 아니라 px로 정한 값(`ROW_DIVIDER_PX`)입니다.
 
-이 두 값이 있으면 행마다 위쪽 끝이 카드 맨 위에서 몇 px 아래에 있는지 구할 수 있습니다. 이 글에서는 이 값을 「행 위치」라고 부를게요. 행 번호는 코드처럼 0부터 세는데요, 카드의 첫 행인 0번 행의 위치는 0px이고, 그다음 행의 위치는 앞 행의 위치에 앞 행의 높이를 더한 값입니다. `getRowOffsets`가 이 덧셈을 차례로 해서 행 위치를 배열로 돌려줘요.
+이 두 값이 있으면 행마다 위쪽 끝이 카드 맨 위에서 몇 px 아래에 있는지 구할 수 있습니다. 이 글에서는 이 값을 행 위치라고 부를게요. 행 번호는 코드처럼 0부터 세는데요, 카드의 첫 행인 0번 행의 위치는 0px이고, 그다음 행의 위치는 앞 행의 위치에 앞 행의 높이를 더한 값입니다. `getRowOffsets`가 이 덧셈을 차례로 해서 행 위치를 배열로 돌려줘요.
 
 ```ts title="getRowOffsets.ts"
 export const getRowOffsets = ({
@@ -85,7 +85,7 @@ const viewEnd = viewStart + main.clientHeight;
 
 ### 그릴 범위
 
-이제 행 위치와 화면 구간을 견줘서 그릴 행을 고르면 됩니다. 고른 결과는 `{ start, end }`로 돌려주는데요, `start`는 그릴 첫 행 번호이고 `end`는 그 뒤로 그리지 않는 첫 행 번호예요. 그래서 `documents.slice(start, end)`로 그릴 문서를 바로 고를 수 있습니다. 이 글에서는 이 값을 「그릴 범위」라고 부를게요.
+이제 행 위치와 화면 구간을 견줘서 그릴 행을 고르면 됩니다. 고른 결과는 `{ start, end }`로 돌려주는데요, `start`는 그릴 첫 행 번호이고 `end`는 그 뒤로 그리지 않는 첫 행 번호예요. 그래서 `documents.slice(start, end)`로 그릴 문서를 바로 고를 수 있습니다. 이 글에서는 이 값을 그릴 범위라고 부를게요.
 
 ### 처음 구현은 화면 밖 카드를 비워 두었다
 

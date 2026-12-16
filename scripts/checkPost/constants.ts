@@ -142,7 +142,7 @@ export const CHECK_SECTIONS: Record<string, string> = {
   br: "4장",
   emoji: "4장",
   exclamation: "4장",
-  "double-quote": "4장",
+  "corner-quote": "4장",
   italic: "4장",
   "bold-per-paragraph": "4장",
   "hard-line-break": "4장",

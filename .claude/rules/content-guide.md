@@ -12,6 +12,7 @@ description: 글(MDX)과 콘텐츠 코드의 규칙 요약. 글쓰기 · 게시 
 
 - 글을 쓰거나 고칠 때는 `writing-style` 스킬(`.claude/skills/writing-style/SKILL.md`)을 따르고, `bash .claude/skills/writing-style/check.sh <글 파일>`을 출력 없이 통과시킵니다.
 - 게시 전 점검은 `node scripts/checkPost.ts <slug>`(`pnpm check:post`)입니다. 셀 수 있는 항목(앞머리 길이와 분류, 글 구조, 코드 칸, 표기, 그림 alt와 설명, 〔이스타 확인〕 표시, 글 안 링크와 제목 id, 시리즈 번호, 개인 정보, writing-style)과 `--dist`의 빌드 결과(메타, 구조화 데이터, 피드, 페이지 JS)를 봅니다. 기준 값과 근거는 `scripts/checkPost/constants.ts`에 있고, 정본의 값이 바뀌면 그 파일을 함께 고칩니다. 초안이 아닌 글이 실패하면 배포 워크플로가 멈춥니다.
+- 글에는 낫표 `「」`를 쓰지 않습니다(정본 4.2, 2026-12-16). 화면 문구와 짧은 인용은 큰따옴표로 묶고, 버튼, 탭, 페이지 이름과 글 제목, 절 제목, 새로 지은 이름은 묶지 않습니다. 게시 전 점검이 코드 칸과 인라인 코드 밖의 낫표를 본문, 제목, 요약, 그림 설명, alt, 부품 속성, 시리즈 이름에서 찾아 실패로 잡습니다. 큰따옴표가 든 JSX 속성 값은 속성을 작은따옴표로 감쌉니다(`caption='그림 1. 행에 "문서 점검" 같은 제목이 보입니다.'`).
 - 〔이스타 확인: …〕은 이스타가 답할 자리 표시입니다. 초안이 아닌 글(.mdx)에 남아 있으면 Write · Edit 뒤 훅(`scripts/hooks/blockUnreviewedPost.ts`)이 돌려보냅니다. 글과 데모 폴더의 개인 정보는 `scripts/hooks/blockPrivateInfo.ts`가 봅니다.
 
 ## 글 원본과 스키마
@@ -37,7 +38,7 @@ description: 글(MDX)과 콘텐츠 코드의 규칙 요약. 글쓰기 · 게시 
 | ```` ```ts title="파일.ts" {3,5-6} ```` | 적은 줄을 강조 줄로 (한 칸에 세 줄 이하) |
 | GFM 표 | 좁은 화면에서 가로로 밀리는 표 (`ContentTable`). 실제로 넘칠 때만 키보드로 밀 수 있는 이름 있는 칸이 되고, 이름은 표 설명(`Figure`의 caption)이라 표마다 설명을 붙임 |
 | `<Callout>`, `<Callout kind="warn">`, `<Callout kind="note">` | 핵심 · 주의 · 참고 강조 칸 |
-| `<Figure caption="그림 1. …">` + 그림 | 그림과 설명 |
+| `<Figure caption="그림 1. …">` + 그림 | 그림과 설명. 설명의 곧은 큰따옴표는 본문 문장처럼 굽은 큰따옴표로 그림(`PostBody/ui/ContentFigure`) |
 | `<Figure caption="표 1. …" captionSide="top">` + 표 | 위에 설명이 붙은 표 |
 | `문장[^1]` + `[^1]: 설명` | 본문 끝 「각주」 구획의 번호 목록과 「↩」 돌아가기 링크 (정본 design-system 7.28). 문구는 `astro.config.ts`의 `satteri()` 각주 설정 |
 

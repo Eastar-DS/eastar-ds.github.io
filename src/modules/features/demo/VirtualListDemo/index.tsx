@@ -64,7 +64,7 @@ export default function VirtualListDemo() {
 
   return (
     <DemoFrame
-      caption="앞에서 든 숫자 그대로, 행 2,000개에 행 높이 40px, 화면 높이 240px인 목록입니다. 구조 보기는 지금 DOM에 어떤 행이 있는지 보여 주는데요, 스크롤해도 DOM에 있는 행은 열 개 남짓에서 늘지 않아요. 「가상화」 단추를 끄면 2,000개를 모두 그리고, 「overscan」 슬라이더로 위아래에 더 그릴 범위를 바꿀 수 있습니다."
+      caption="앞에서 든 숫자 그대로, 행 2,000개에 행 높이 40px, 화면 높이 240px인 목록입니다. 구조 보기는 지금 DOM에 어떤 행이 있는지 보여 주는데요, 스크롤해도 DOM에 있는 행은 열 개 남짓에서 늘지 않아요. 가상화 단추를 끄면 2,000개를 모두 그리고, overscan 슬라이더로 위아래에 더 그릴 범위를 바꿀 수 있습니다."
       controls={
         <ListControls
           isVirtualized={isVirtualized}

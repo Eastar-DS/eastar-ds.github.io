@@ -1,9 +1,9 @@
 ---
 import Callout from "@/shared/components/primitives/ui/Callout/index.astro";
-import Figure from "@/shared/components/primitives/ui/Figure/index.astro";
 import renderPost from "@/shared/content/renderPost";
 
 import CodeBlock from "./ui/CodeBlock.astro";
+import ContentFigure from "./ui/ContentFigure.astro";
 import ContentHeading2 from "./ui/ContentHeading2.astro";
 import ContentHeading3 from "./ui/ContentHeading3.astro";
 import ContentLink from "./ui/ContentLink.astro";
@@ -16,6 +16,7 @@ interface Props {
 /**
  * 글의 본문(MDX)을 그립니다. 글 머리는 `PostHeader`가 따로 그리고, 둘을 어떻게 놓을지는 페이지가 정합니다.
  * 본문의 코드 칸 · 제목 · 표는 이 컴포넌트가 정한 모양으로 바뀌고, 글에서는 `<Callout>`과 `<Figure>`를 import 없이 씁니다.
+ * `<Figure>` 설명의 곧은 큰따옴표는 본문 문장처럼 굽은 큰따옴표로 바꿔 그립니다(`ui/ContentFigure`).
  * 본문 속 링크 · 코드 · 인용과 각주(마크다운 `[^1]`)의 모양도 여기서 정합니다. 각주 문구(「각주」, 돌아가기 링크 이름)는 astro.config.ts가 정합니다.
  * 인쇄할 때는 본문 링크의 밑줄과 강조색을 빼고, 다른 사이트로 가는 링크 뒤에 주소를 괄호로 붙입니다(docs/design-system.md 7.29).
  *
@@ -35,7 +36,7 @@ const { Content } = await renderPost(slug);
       table: ContentTable,
       a: ContentLink,
       Callout,
-      Figure,
+      Figure: ContentFigure,
     }}
   />
 </div>

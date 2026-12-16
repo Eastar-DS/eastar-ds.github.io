@@ -9,6 +9,11 @@ describe("slugify", () => {
     expect(slugify("aria-posinset과 aria-setsize는 무엇을 알릴까")).toBe("aria-posinset과-aria-setsize는-무엇을-알릴까");
   });
 
+  it("곧은 큰따옴표와 굽은 큰따옴표도 문장 부호라 뺀다", () => {
+    expect(slugify('"주제별" 목록은 왜 느렸을까')).toBe("주제별-목록은-왜-느렸을까");
+    expect(slugify("“주제별” 목록은 왜 느렸을까")).toBe("주제별-목록은-왜-느렸을까");
+  });
+
   it("영어는 소문자로 바꾸고 마침표, 물음표, 쌍점을 뺀다", () => {
     expect(slugify("React 19.2: 무엇이 바뀌었나?")).toBe("react-192-무엇이-바뀌었나");
   });

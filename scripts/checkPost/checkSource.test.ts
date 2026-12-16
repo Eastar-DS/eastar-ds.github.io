@@ -206,14 +206,38 @@ describe("코드 칸", () => {
 });
 
 describe("한글 표기", () => {
-  it("<br>, 이모지, 큰따옴표, 기울임꼴은 실패한다", () => {
+  it("<br>, 이모지, 낫표, 기울임꼴은 실패한다", () => {
     const source = SERIES_FIRST_SOURCE.replace(
       "화면에 보이지 않는 행까지 한꺼번에 만들었기 때문에 느렸습니다.",
-      '화면에 보이지 않는 행까지<br />한꺼번에 만들었습니다! 그래서 "느렸습니다" 🚀 *정말*로요.',
+      "화면에 보이지 않는 행까지<br />한꺼번에 만들었습니다! 그래서 「느렸습니다」 🚀 *정말*로요.",
     );
     const results = check({ source });
 
-    expect(["br", "emoji", "double-quote", "italic"].map((id) => find(results, id).status)).toEqual(["fail", "fail", "fail", "fail"]);
+    expect(["br", "emoji", "corner-quote", "italic"].map((id) => find(results, id).status)).toEqual(["fail", "fail", "fail", "fail"]);
+  });
+
+  it("화면 문구와 짧은 인용을 묶은 큰따옴표는 통과한다", () => {
+    const source = SERIES_FIRST_SOURCE.replace(
+      "화면에 보이지 않는 행까지 한꺼번에 만들었기 때문에 느렸습니다.",
+      '주제별 탭에 "불러오는 중"이 뜬 동안 화면에 보이지 않는 행까지 “한꺼번에” 만들었기 때문에 느렸습니다.',
+    );
+    const results = check({ source });
+
+    expect(find(results, "corner-quote").status).toBe("pass");
+    expect(fails(results)).toEqual([]);
+  });
+
+  it("제목, 요약, 그림 설명, alt, 부품 속성, 시리즈 이름의 낫표도 줄마다 한 번씩 잡는다", () => {
+    const source = SERIES_FIRST_SOURCE.replace("title: \"라이브러리 없이", "title: \"「라이브러리」 없이")
+      .replace("문서 1,939개를 모두", "「문서」 1,939개를 모두")
+      .replace("name: 라이브러리 없이 목록 가상화", "name: 「라이브러리 없이」 목록 가상화")
+      .replace('"문서 점검"', "「문서 점검」")
+      .replace("<FolderListDomDiagram />", '<FolderListDomDiagram alt="「고객 문의」 폴더" />')
+      .replace("## 정리", "![「행」 이름표가 붙은 카드](./card.png)\n\n## 정리");
+    const result = find(check({ source }), "corner-quote");
+
+    expect(result.status).toBe("fail");
+    expect(result.findings.map((finding) => finding.line)).toEqual([2, 3, 22, 49, 6, 23]);
   });
 
   it("느낌표는 글 하나에 세 곳까지 통과하고, 넘으면 경고한다", () => {
@@ -225,12 +249,12 @@ describe("한글 표기", () => {
     expect(find(withMarks(4), "exclamation").status).toBe("warn");
   });
 
-  it("코드 칸과 인라인 코드, 그림 문법 속의 느낌표와 큰따옴표는 보지 않는다", () => {
-    const source = `${SERIES_FIRST_SOURCE}\n\`if (!isOpen) "x"\`를 씁니다.\n\n\`\`\`ts\nif (!a) console.log("b");\n\`\`\`\n`;
+  it("코드 칸과 인라인 코드 속의 느낌표와 낫표는 보지 않는다", () => {
+    const source = `${SERIES_FIRST_SOURCE}\n\`if (!isOpen) "「x」"\`를 씁니다.\n\n\`\`\`ts\nif (!a) console.log("「b」");\n\`\`\`\n`;
     const results = check({ source });
 
     expect(find(results, "exclamation").status).toBe("pass");
-    expect(find(results, "double-quote").status).toBe("pass");
+    expect(find(results, "corner-quote").status).toBe("pass");
   });
 
   it("문단 하나에 굵게가 두 번이면 실패한다", () => {

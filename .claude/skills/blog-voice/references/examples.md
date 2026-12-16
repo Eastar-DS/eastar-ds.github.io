@@ -1,6 +1,6 @@
 # 이스타가 고친 수정 전 → 후
 
-출처는 `~/.blog-work/overnight/voice-pairs.md` 1–4절과 저장소의 `src/content/posts/virtualized-document-list/index.mdx`입니다. 「수정 전」은 따라 쓰지 않을 인용입니다. 이스타의 중간 수정과 완성한 1편을 구별하며, 새 글의 표기와 용어는 blog-voice 본문 규칙을 따릅니다.
+출처는 `~/.blog-work/overnight/voice-pairs.md` 1–4절과 저장소의 `src/content/posts/virtualized-document-list/index.mdx`입니다. 「수정 전」은 따라 쓰지 않을 인용입니다. 이스타의 중간 수정과 완성한 1편을 구별하며, 새 글의 표기와 용어는 blog-voice 본문 규칙을 따릅니다. 인용에 남은 낫표는 2026-12-16 전의 표기라 따라 쓰지 않습니다. 지금은 화면 문구와 짧은 인용만 큰따옴표로 묶고, 탭 이름은 묶지 않고 뒤에 탭을 붙입니다.
 
 ## 1. 서비스 안쪽 설명에서 사용자와 계기로
 

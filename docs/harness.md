@@ -157,7 +157,7 @@
 
 | 파일 | 바꾼 것 | 이유 |
 | --- | --- | --- |
-| `.claude/rules/seo-guide.md` | 날짜를 한국 시간(+09:00)으로 쓰는 줄, 404의 canonical · og:url 빼기(`hasCanonical: false`), 첫 화면 WebSite, Person description · ProfilePage dateModified, 사이트맵 lastmod(글 주소만), RSS 본문 전체와 `atom:link rel="self"`, 데모 · 도식 안내 글, 제목 앵커 이름(「「제목」 절의 주소」)을 적음 | 조사(2026-11-21)의 바로 할 일을 코드에 넣은 만큼 맞춤 |
+| `.claude/rules/seo-guide.md` | 날짜를 한국 시간(+09:00)으로 쓰는 줄, 404의 canonical · og:url 빼기(`hasCanonical: false`), 첫 화면 WebSite, Person description · ProfilePage dateModified, 사이트맵 lastmod(글 주소만), RSS 본문 전체와 `atom:link rel="self"`, 데모 · 도식 안내 글, 제목 앵커 이름("(제목) 절의 주소")을 적음 | 조사(2026-11-21)의 바로 할 일을 코드에 넣은 만큼 맞춤 |
 | `.claude/rules/shared-layer.md` | `content/readPostLastmods`, `seo/addPostLastmod` · `createWebSiteJsonLd` · `createRssChannel` · `renderRssContents` · `toFeedHtml`, `astro.config.ts`가 부르는 shared 코드 목록을 고침 | 새 shared 코드 |
 | `.claude/rules/content-guide.md` | `pnpm new-post`, 각주 쓰는 법과 Sätteri 설정(`markdown.processor`), 표가 넘칠 때만 이름 있는 칸이 된다는 줄, `readPostLastmods`를 적고, 「정본 1장 표에 projects 칸이 아직 없다」는 줄을 정본과 맞춤 | 정본 1장 표에 `projects` 줄이 생겼고, 새 도구와 부품이 생김 |
 | `.claude/rules/design-system.md` | 각주 모양(정본 7.28)과 글 화면 인쇄(정본 7.29) 줄을 더함 | 새 화면 규칙 |

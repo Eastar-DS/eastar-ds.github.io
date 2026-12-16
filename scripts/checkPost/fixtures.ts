@@ -18,11 +18,11 @@ import VirtualListDemo from "@/modules/features/demo/VirtualListDemo";
 
 목록이 보이기까지 966ms가 걸렸고, 화면 근처의 행만 그리도록 바꾸니 46ms로 줄었습니다. 계산은 [2편](/posts/virtual-list-row-range/)에 있습니다.
 
-## 「주제별」 목록은 왜 느렸을까
+## 주제별 탭의 목록은 왜 느렸을까
 
 화면에 보이지 않는 행까지 한꺼번에 만들었기 때문에 느렸습니다.
 
-<Figure caption="그림 1. 「주제별」 목록의 DOM 구조입니다.">
+<Figure caption='그림 1. 주제별 탭 목록의 DOM 구조입니다. 행에는 "문서 점검" 같은 제목이 보입니다.'>
   <FolderListDomDiagram />
 </Figure>
 

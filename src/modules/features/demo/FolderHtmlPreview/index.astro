@@ -48,8 +48,8 @@ const spans = [
 const range = { topPx: rangeStartPx, heightPx: rangeEndPx - rangeStartPx };
 
 const label = isVirtualized
-  ? `폴더 「${FOLDER_NAME}」의 카드 ${cardHeightPx}px 안에서 위쪽 ${topGapPx}px와 아래쪽 ${bottomGapPx}px는 그리지 않은 행의 자리이고, ${drawn.start + 1}번째와 ${drawn.end}번째 행만 그립니다. 화면은 ${VIEW_TOP_PX}–${viewBottomPx}px이고 위아래 overscan ${OVERSCAN_PX}px를 더한 ${rangeStartPx}–${rangeEndPx}px가 그리는 범위이며, 범위에 조금이라도 걸친 행은 통째로 그립니다.`
-  : `폴더 「${FOLDER_NAME}」 이름 아래 카드 ${cardHeightPx}px 안에 행 ${ROW_TITLES.length}개가 ${ROW_HEIGHT_PX}px씩 쌓여 있습니다.`;
+  ? `${FOLDER_NAME} 폴더의 카드 ${cardHeightPx}px 안에서 위쪽 ${topGapPx}px와 아래쪽 ${bottomGapPx}px는 그리지 않은 행의 자리이고, ${drawn.start + 1}번째와 ${drawn.end}번째 행만 그립니다. 화면은 ${VIEW_TOP_PX}–${viewBottomPx}px이고 위아래 overscan ${OVERSCAN_PX}px를 더한 ${rangeStartPx}–${rangeEndPx}px가 그리는 범위이며, 범위에 조금이라도 걸친 행은 통째로 그립니다.`
+  : `${FOLDER_NAME} 폴더 이름 아래 카드 ${cardHeightPx}px 안에 행 ${ROW_TITLES.length}개가 ${ROW_HEIGHT_PX}px씩 쌓여 있습니다.`;
 ---
 
 <div class="container">

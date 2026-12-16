@@ -94,12 +94,39 @@ const collectProse = (post: SourcePost) => {
   ];
 };
 
-const findInProse = ({ post, pattern }: { post: SourcePost; pattern: RegExp }) =>
-  collectProse(post).flatMap(({ line, text }) => {
+/**
+ * 독자에게 보이는 글: 문장 검사가 보는 글에 더해 시리즈 이름과 태그의 속성 값(데모의 alt와 caption 같은 글)까지 봅니다.
+ * 그림 설명과 그림 alt는 두 쪽에 다 있어서 같은 줄의 같은 글은 한 번만 남깁니다.
+ */
+const collectVisibleText = (post: SourcePost) => {
+  const { document, meta, frontmatterLines } = post;
+  const seriesName = meta.series ? [{ line: frontmatterLines.series, text: meta.series.name }] : [];
+  const attributes = document.tags.flatMap((tag) =>
+    Object.values(tag.attrs).flatMap((value) => (typeof value === "string" ? [{ line: tag.line, text: value }] : [])),
+  );
+  const seen = new Set<string>();
+
+  return [...collectProse(post), ...seriesName, ...attributes].filter(({ line, text }) => {
+    const key = `${line}\n${text}`;
+
+    if (seen.has(key)) return false;
+    seen.add(key);
+
+    return true;
+  });
+};
+
+const findIn = ({ texts, pattern }: { texts: { line?: number; text: string }[]; pattern: RegExp }) =>
+  texts.flatMap(({ line, text }) => {
     const matches = [...text.matchAll(new RegExp(pattern.source, `${pattern.flags.replace("g", "")}g`))];
 
     return matches.length > 0 ? [{ line, message: excerpt({ text, index: matches[0]?.index ?? 0 }) }] : [];
   });
+
+const findInProse = ({ post, pattern }: { post: SourcePost; pattern: RegExp }) => findIn({ texts: collectProse(post), pattern });
+
+const findInVisibleText = ({ post, pattern }: { post: SourcePost; pattern: RegExp }) =>
+  findIn({ texts: collectVisibleText(post), pattern });
 
 /** 찾은 곳 앞뒤 글을 조금 보여 줍니다 */
 const excerpt = ({ text, index }: { text: string; index: number }) => {
@@ -518,13 +545,13 @@ const checkSource = ({ post, posts, allowedEmails = [] }: CheckSourceParams) => 
       fix: `느낌표는 정말 강조할 곳에만 글 하나에 ${NOTATION.maxExclamations}곳 이하로 둡니다. 나머지는 마침표로 바꿉니다.`,
     }),
     byFindings({
-      id: "double-quote",
-      label: "큰따옴표",
+      id: "corner-quote",
+      label: "낫표",
       basis: `${NOTATION.basis} 4.2`,
       statusIfFound: "fail",
-      findings: findInProse({ post, pattern: /["“”]/ }),
+      findings: findInVisibleText({ post, pattern: /[「」]/ }),
       passSummary: "코드 밖에 없습니다",
-      fix: "화면 문구와 인용은 「」로, 코드 문자열은 백틱으로 씁니다.",
+      fix: "화면 문구와 짧은 인용은 큰따옴표로 묶습니다. 버튼, 탭, 페이지 이름과 글 제목, 절 제목은 묶지 않고 뒤에 버튼, 탭, 페이지, 글, 절을 붙이고, 새로 지은 이름은 묶지 않고 처음 나온 문장에서 뜻을 풉니다. 큰따옴표를 쓴 속성 값은 작은따옴표로 감쌉니다.",
     }),
     byFindings({
       id: "italic",
