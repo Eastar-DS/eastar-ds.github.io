@@ -1,0 +1,454 @@
+/*
+ * 요청 칸, 답 카드, 켜고 끄는 버튼의 모양입니다. 요소마다의 shadow DOM 안에 넣어 본문 스타일과 서로 섞이지 않게 합니다.
+ * 값은 src/shared/styles/tokens.css의 토큰이고, 토큰은 shadow DOM 안에서도 그대로 읽힙니다.
+ */
+:host {
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body-sm);
+  text-align: start;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: var(--border-width-strong) solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* 글자 버튼: 누르는 영역을 24px 넘게 잡습니다 (docs/design-system.md 8장) */
+.textButton {
+  min-height: 24px;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  text-decoration: underline;
+  text-decoration-thickness: var(--border-width);
+  text-underline-offset: 3px;
+}
+
+.textButton:hover {
+  color: var(--color-text);
+}
+
+.fillButton {
+  flex: none;
+  min-height: var(--icon-button-size);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.fillButton:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.lineButton {
+  flex: none;
+  min-height: var(--icon-button-size);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.lineButton:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.tag {
+  flex: none;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-label);
+}
+
+.tag.question {
+  background: var(--color-surface-hover);
+  color: var(--color-text-muted);
+}
+
+.quote {
+  padding-left: var(--space-3);
+  border-left: var(--border-width-callout) solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  color: var(--color-bad);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  overflow-wrap: anywhere;
+}
+
+/* 요청 칸 */
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  /* 요청 칸을 열며 화면에 들일 때, 화면 아래의 개발 도구 막대와 버튼에 가리지 않게 여유를 둡니다 */
+  scroll-margin-block: var(--space-4) var(--space-18);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.row.start {
+  justify-content: flex-start;
+}
+
+.modes {
+  display: inline-flex;
+  padding: 2px;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.modes label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  cursor: pointer;
+}
+
+.modes input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.modes label:has(input:checked) {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: 0 0 0 var(--border-width) var(--color-border-strong);
+}
+
+.modes label:has(input:focus-visible) {
+  outline: var(--border-width-strong) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* 입력 칸의 테두리는 조작 장치의 경계라 --color-border-strong을 씁니다 (docs/design-system.md 2.2) */
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 88px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: inherit;
+  /* 16px보다 작으면 iOS가 입력 칸을 누를 때 화면을 키웁니다 */
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body-sm);
+  resize: vertical;
+}
+
+textarea:focus-visible {
+  border-radius: var(--radius-md);
+}
+
+/* 답 카드 */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cards:empty {
+  display: none;
+}
+
+.groupTitle {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-small);
+}
+
+.groupTitle:not(:first-child) {
+  margin-top: var(--space-2);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-left: var(--border-width-callout) solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.card.question {
+  border-left-color: var(--color-border-strong);
+}
+
+.card.bad {
+  border-left-color: var(--color-bad);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.cardHead .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.summary {
+  overflow: hidden;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.request {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reply {
+  padding-top: var(--space-2);
+  border-top: var(--border-width) solid var(--color-border);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reply code {
+  padding: 1px 6px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-code-text);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding-top: var(--space-2);
+  border-top: var(--border-width) solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.status.bad {
+  color: var(--color-bad);
+}
+
+.dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  animation: pulse 1.2s var(--ease-standard) infinite alternate;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+  }
+}
+
+/* 켜고 끄는 버튼과 안내. 화면 오른쪽 아래에 고정합니다 */
+.dock {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  width: min(280px, calc(100vw - var(--space-8)));
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  /* 올려 둔 곳에 따라 글자 길이가 달라져도 상자의 폭이 흔들리지 않게 버튼 줄의 폭에 맞춥니다 */
+  align-self: stretch;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  box-shadow: 0 var(--space-1) var(--space-4) rgb(0 0 0 / 12%);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--icon-button-size);
+  padding: 0 var(--space-4);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: 0 var(--space-1) var(--space-3) rgb(0 0 0 / 10%);
+}
+
+.toggle:hover {
+  background: var(--color-surface-hover);
+}
+
+.toggle[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.toggle[aria-pressed="true"]:hover {
+  background: var(--color-accent-hover);
+}
+
+.count {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.toggle[aria-pressed="true"] .count {
+  background: var(--color-on-accent);
+}
+
+.hover {
+  min-height: calc(var(--font-size-small) * var(--line-height-small));
+  color: var(--color-text);
+  /* 안내 글자일 때와 줄 번호일 때의 높이가 같도록 글자 크기와 줄 높이를 여기서 정합니다 */
+  font-size: var(--font-size-small);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-small);
+}
+
+.hover.meta {
+  color: var(--color-text-muted);
+}
+
+/*
+ * 휴대폰 폭과 올려 둘 수 없는 화면에서는 본문을 덜 가리도록 올려 둔 곳의 줄을 숨기고 버튼을 한 줄에 둡니다.
+ * 요청 칸을 연 동안에는 보내기 버튼을 가리지 않게 통째로 숨깁니다
+ */
+@media (max-width: 767px), (hover: none) {
+  .hover {
+    display: none;
+  }
+
+  .dock {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: flex-end;
+    width: auto;
+    max-width: calc(100vw - var(--space-8));
+  }
+
+  .dock.composing {
+    display: none;
+  }
+
+  .panel {
+    align-self: auto;
+    padding: var(--space-1);
+    border-radius: var(--radius-full);
+  }
+
+  .panel:has(.notice:not([hidden])) {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-lg);
+  }
+
+  .panel .lineButton {
+    border-radius: var(--radius-full);
+  }
+}

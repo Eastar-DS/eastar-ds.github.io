@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { transformerMetaHighlight, transformerNotationDiff } from "@shikijs/transformers";
 import { defineConfig } from "astro/config";
 
+import createPostAsk from "./scripts/postAsk/index";
 import { IS_COMMENTS_ENABLED } from "./src/shared/constants/features";
 import { POSTHOG_PROJECT_KEY, TURNSTILE_SITE_KEY, WORKER_URL } from "./src/shared/constants/services";
 import codeLineNumbersTransformer from "./src/shared/content/codeLineNumbersTransformer";
@@ -35,6 +36,9 @@ const optionalPartAliases = [
 // 사이트맵의 글 주소에 붙일 lastmod(고친 날, 없으면 쓴 날). 사이트맵 통합은 콘텐츠 모음을 읽지 못해 글 원본의 앞머리를 직접 읽습니다
 const postLastmods = readPostLastmods();
 
+// 개발 서버에서만 켜지는 글 고치기 요청 기능입니다(docs/post-ask.md). 빌드 결과에는 아무것도 넣지 않습니다
+const postAsk = createPostAsk();
+
 // https://astro.build/config
 export default defineConfig({
   site: "https://eastar-ds.github.io",
@@ -51,6 +55,7 @@ export default defineConfig({
     react(),
     // 글 주소에만 lastmod를 붙이고, 글이 아닌 페이지에는 붙이지 않습니다(빌드 시각을 넣지 않음, docs/content-guide.md 9장)
     sitemap({ serialize: (item) => addPostLastmod({ item, lastmods: postLastmods }) }),
+    postAsk.integration,
   ],
   vite: {
     resolve: {
@@ -61,6 +66,7 @@ export default defineConfig({
     // Astro 7 기본 마크다운 처리기(Sätteri)에 각주 문구를 한국어로 넘깁니다. MDX도 이 처리기를 물려받습니다.
     // markdown.remarkRehype.footnoteLabel은 unified 처리기용이라 Sätteri에서는 쓰지 않습니다
     processor: satteri({
+      mdastPlugins: [postAsk.sourceMarks],
       features: {
         gfm: {
           footnotes: {
