@@ -72,10 +72,13 @@ const titleId = `toc-title-${variant}`;
     frameId = 0;
     const root = document.documentElement;
     const activeId = findActiveHeadingId({
-      headingTops: headings.map((heading) => ({
-        id: heading.id,
-        top: heading.getBoundingClientRect().top,
-      })),
+      // 그려지지 않은 제목(각주 상자가 도는 화면의 각주 구획 제목)은 위치가 없어 읽는 곳으로 치지 않습니다
+      headingTops: headings
+        .filter((heading) => heading.getClientRects().length > 0)
+        .map((heading) => ({
+          id: heading.id,
+          top: heading.getBoundingClientRect().top,
+        })),
       offset: ACTIVE_OFFSET,
       isAtBottom: window.innerHeight + window.scrollY >= root.scrollHeight - 2,
     });

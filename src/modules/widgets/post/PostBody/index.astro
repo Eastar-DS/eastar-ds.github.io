@@ -18,6 +18,8 @@ interface Props {
  * 본문의 코드 칸 · 제목 · 표는 이 컴포넌트가 정한 모양으로 바뀌고, 글에서는 `<Callout>`과 `<Figure>`를 import 없이 씁니다.
  * `<Figure>` 설명의 곧은 큰따옴표는 본문 문장처럼 굽은 큰따옴표로 바꿔 그립니다(`ui/ContentFigure`).
  * 본문 속 링크 · 코드 · 인용과 각주(마크다운 `[^1]`)의 모양도 여기서 정합니다. 각주 문구(「각주」, 돌아가기 링크 이름)는 astro.config.ts가 정합니다.
+ * 각주 번호를 누르거나 마우스를 올리면 글 끝으로 옮겨 가지 않고 번호 아래 상자에 그 각주를 보입니다. 번호를 누르거나 올리는 범위는 숫자와 상관없이 24 × 24px입니다.
+ * 상자가 도는 화면에서는 글 끝 각주 구획을 그리지 않습니다. 스크립트가 돌지 않거나 popover를 모르는 브라우저와 종이에서는 구획을 그대로 그리고, 번호 글자를 누르면 글 끝 각주로 옮겨 갑니다.
  * 인쇄할 때는 본문 링크의 밑줄과 강조색을 빼고, 다른 사이트로 가는 링크 뒤에 주소를 괄호로 붙입니다(docs/design-system.md 7.29).
  *
  * @design design/blog.pen 「링크」 fXlRl (기본 SdtPK · 올림 RTZf1 · 포커스 QGa2Z · 방문 IQdpC),
@@ -40,6 +42,276 @@ const { Content } = await renderPost(slug);
     }}
   />
 </div>
+
+<script>
+  import getFootnoteHitArea from "./utils/getFootnoteHitArea";
+  import getNextFootnotePopover, {
+    type FootnotePopover,
+    type FootnotePopoverEvent,
+  } from "./utils/getNextFootnotePopover";
+  import placeFootnotePopover from "./utils/placeFootnotePopover";
+
+  const POPOVER_ID = "footnote-popover";
+  // 읽다가 마우스가 번호 위를 지나가기만 할 때는 열지 않고, 번호 위에 이만큼 머물러야 엽니다
+  const HOVER_OPEN_DELAY_MS = 250;
+  // 번호에서 상자로 마우스를 옮기며 사이 틈을 지나는 동안 닫히지 않게, 번호와 상자 밖에 이만큼 머물러야 닫습니다
+  const HOVER_CLOSE_DELAY_MS = 300;
+  // 번호를 누르거나 마우스를 올리는 범위의 한 변(WCAG 2.5.8). 아래 <style>의 a[data-footnote-hit-area]::after가 이 크기로 넓힙니다
+  const HIT_AREA_SIZE_PX = 24;
+  // 번호의 범위를 넓힐 때 덮지 않을 것들
+  const INTERACTIVE_SELECTOR = "a[href], button, summary, input, select, textarea";
+
+  const refs = [...document.querySelectorAll<HTMLAnchorElement>("a[data-footnote-ref]")];
+  const footnotes = document.querySelector<HTMLElement>("[data-footnotes]");
+
+  // 같은 상자 하나를 연 번호 바로 뒤로 옮겨 씁니다. 번호 다음 Tab이 상자 안 링크로 가고, 화면 낭독기도 번호 다음에 내용을 읽습니다.
+  // popover="auto"는 바깥 누름으로 먼저 닫혀서 같은 번호를 다시 누르면 곧바로 다시 열리므로, manual로 두고 닫기를 직접 맡습니다
+  const popover = document.createElement("div");
+  popover.id = POPOVER_ID;
+  popover.popover = "manual";
+  popover.setAttribute("role", "note");
+  popover.dataset.footnotePopover = "";
+
+  let current: FootnotePopover<HTMLAnchorElement> | null = null;
+  // 마우스가 올라가 있는 번호와, 이번에 들어온 뒤 올림으로 열기를 이미 시작했는지
+  let hoverRef: HTMLAnchorElement | null = null;
+  let isHoverUsed = false;
+  let lastPointer: { x: number; y: number } | null = null;
+  let openTimer = 0;
+  let closeTimer = 0;
+  let viewportWidth = document.documentElement.clientWidth;
+
+  const findFootnoteRef = (target: EventTarget | null) =>
+    target instanceof Element ? target.closest<HTMLAnchorElement>("a[data-footnote-ref]") : null;
+
+  const place = () => {
+    if (!current) return;
+
+    const style = getComputedStyle(popover);
+    const { top, left } = placeFootnotePopover({
+      anchor: current.ref.getBoundingClientRect(),
+      popover: { width: popover.offsetWidth, height: popover.offsetHeight },
+      viewport: { width: document.documentElement.clientWidth, height: window.innerHeight },
+      edge: parseFloat(style.getPropertyValue("--page-padding-inline")),
+      gap: parseFloat(style.getPropertyValue("--footnote-popover-gap")),
+    });
+
+    popover.style.top = `${top + window.scrollY}px`;
+    popover.style.left = `${left + window.scrollX}px`;
+  };
+
+  const show = (ref: HTMLAnchorElement) => {
+    const footnote = document.getElementById(decodeURIComponent(ref.hash.slice(1)));
+    if (!footnote) return false;
+
+    popover.replaceChildren(...[...footnote.childNodes].map((node) => node.cloneNode(true)));
+    popover.querySelectorAll("[data-footnote-backref]").forEach((link) => link.remove());
+    popover.querySelectorAll("[id]").forEach((element) => element.removeAttribute("id"));
+    popover.setAttribute("aria-label", `${ref.textContent}번 각주`);
+    (ref.closest("sup") ?? ref).after(popover);
+    popover.showPopover();
+    ref.setAttribute("aria-expanded", "true");
+    return true;
+  };
+
+  const hide = (ref: HTMLAnchorElement) => {
+    popover.hidePopover();
+    ref.setAttribute("aria-expanded", "false");
+  };
+
+  // 다음에 열려 있을 상자를 정하고 그대로 열고 닫습니다. 각주를 찾지 못해 열지 못했으면 false입니다
+  const update = (event: FootnotePopoverEvent<HTMLAnchorElement>) => {
+    const next = getNextFootnotePopover({ current, event });
+    window.clearTimeout(closeTimer);
+    if (event.type === "press" || event.type === "dismiss") window.clearTimeout(openTimer);
+    if (next?.ref === current?.ref) {
+      current = next;
+      return true;
+    }
+
+    if (current) hide(current.ref);
+    current = null;
+    if (!next) return true;
+    if (!show(next.ref)) return false;
+
+    current = next;
+    place();
+    return true;
+  };
+
+  const handleClick = (event: MouseEvent) => {
+    const ref = findFootnoteRef(event.target);
+
+    if (ref) {
+      // 새 탭으로 열기처럼 키를 함께 누른 경우는 브라우저에 맡깁니다
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (update({ type: "press", ref })) event.preventDefault();
+      return;
+    }
+
+    if (current && event.target instanceof Node && !popover.contains(event.target)) update({ type: "dismiss" });
+  };
+
+  const handleKeydown = (event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      if (!current) return;
+
+      // 마우스를 올려 연 상자는 초점을 옮기지 않고 닫습니다. 다른 곳에 있던 초점을 번호로 빼앗지 않게 합니다
+      const { ref, isPinned } = current;
+      update({ type: "dismiss" });
+      if (isPinned) ref.focus();
+      return;
+    }
+
+    // 링크는 Space로 눌리지 않으므로 각주 번호만 단추처럼 Space로도 열고 닫습니다
+    const ref = event.key === " " ? findFootnoteRef(event.target) : null;
+    if (ref && update({ type: "press", ref })) event.preventDefault();
+  };
+
+  // Tab으로 번호와 상자 밖으로 나가면 닫습니다. 상자가 다른 글을 가린 채 남지 않게 합니다.
+  // 상자 안으로 초점이 오면 고정해서, 마우스가 나가도 초점이 있던 링크가 사라지지 않게 합니다
+  const handleFocusIn = (event: FocusEvent) => {
+    if (!current || !(event.target instanceof Node)) return;
+    if (popover.contains(event.target)) {
+      update({ type: "interact" });
+      return;
+    }
+    if (event.target === current.ref) return;
+
+    update({ type: "dismiss" });
+  };
+
+  // 마우스만 올려서 엽니다. 터치와 펜은 누를 때 따라오는 pointerenter를 지나쳐, 누름 한 번으로 열고 닫는 지금 동작을 지킵니다
+  const isMouse = (event: PointerEvent) => event.pointerType === "mouse";
+
+  const scheduleHoverEnd = () => {
+    if (!current || current.isPinned) return;
+
+    window.clearTimeout(closeTimer);
+    closeTimer = window.setTimeout(() => update({ type: "hoverEnd" }), HOVER_CLOSE_DELAY_MS);
+  };
+
+  const handleRefPointerEnter = (event: PointerEvent) => {
+    if (!isMouse(event) || !(event.currentTarget instanceof HTMLAnchorElement)) return;
+
+    hoverRef = event.currentTarget;
+    isHoverUsed = false;
+    if (hoverRef === current?.ref) window.clearTimeout(closeTimer);
+  };
+
+  // 휠로 내리다 번호가 멈춘 마우스 밑에 오면 pointerenter가 오고, WebKit은 같은 자리의 pointermove도 보냅니다.
+  // 그래서 마우스 자리가 실제로 바뀌었을 때부터 머문 시간을 잽니다.
+  // 번호에 들어올 때마다 한 번만 열어서, 눌러 닫은 뒤 손이 조금 떨려도 다시 열리지 않게 합니다
+  const handleRefPointerMove = (event: PointerEvent) => {
+    if (!isMouse(event) || !hoverRef || event.currentTarget !== hoverRef || isHoverUsed) return;
+    if (lastPointer?.x === event.clientX && lastPointer.y === event.clientY) return;
+
+    isHoverUsed = true;
+    if (hoverRef === current?.ref) return;
+
+    const ref = hoverRef;
+    window.clearTimeout(openTimer);
+    openTimer = window.setTimeout(() => update({ type: "hover", ref }), HOVER_OPEN_DELAY_MS);
+  };
+
+  // 번호의 pointermove가 먼저 돈 뒤에 자리를 적도록 document에서 버블링 단계로 받습니다
+  const handleDocumentPointerMove = (event: PointerEvent) => {
+    if (isMouse(event)) lastPointer = { x: event.clientX, y: event.clientY };
+  };
+
+  const handleRefPointerLeave = (event: PointerEvent) => {
+    if (!isMouse(event)) return;
+
+    hoverRef = null;
+    window.clearTimeout(openTimer);
+    scheduleHoverEnd();
+  };
+
+  const handlePopoverPointerEnter = (event: PointerEvent) => {
+    if (isMouse(event)) window.clearTimeout(closeTimer);
+  };
+
+  const handlePopoverPointerLeave = (event: PointerEvent) => {
+    if (isMouse(event)) scheduleHoverEnd();
+  };
+
+  // 마우스를 올려 연 상자 안을 누르면 고정합니다. 글을 고르거나 링크를 누르다 마우스가 나가도 닫히지 않게 합니다
+  const handlePopoverPointerDown = () => update({ type: "interact" });
+
+  // 숫자마다 글자 폭이 달라도 누르는 범위가 같게, 번호마다 사방으로 넓힐 거리를 재어 CSS 변수로 넘깁니다.
+  // 줄바꿈에 따라 옆에 오는 링크가 달라지므로 글꼴을 다 받았을 때와 화면 폭이 바뀔 때, 접는 칸을 열 때 다시 잽니다
+  const updateHitAreas = () => {
+    const refSet = new Set<Element>(refs);
+    const neighbors = [...(footnotes?.parentElement ?? document).querySelectorAll(INTERACTIVE_SELECTOR)]
+      .filter((element) => !popover.contains(element))
+      .flatMap((element) =>
+        [...element.getClientRects()].map((box) => ({ element, box, isFootnoteRef: refSet.has(element) })),
+      );
+
+    refs.forEach((ref) => {
+      const anchor = ref.getBoundingClientRect();
+      // 닫힌 접는 칸 안의 번호는 그릴 자리가 없으므로 넓히지 않습니다
+      if (anchor.width === 0) {
+        delete ref.dataset.footnoteHitArea;
+        return;
+      }
+
+      const nearby = neighbors.filter(
+        ({ element, box }) =>
+          element !== ref &&
+          box.right > anchor.left - HIT_AREA_SIZE_PX &&
+          box.left < anchor.right + HIT_AREA_SIZE_PX &&
+          box.bottom > anchor.top - HIT_AREA_SIZE_PX &&
+          box.top < anchor.bottom + HIT_AREA_SIZE_PX,
+      );
+      const area = getFootnoteHitArea({ anchor, neighbors: nearby, size: HIT_AREA_SIZE_PX });
+      ref.style.setProperty("--footnote-hit-top", `${area.top}px`);
+      ref.style.setProperty("--footnote-hit-right", `${area.right}px`);
+      ref.style.setProperty("--footnote-hit-bottom", `${area.bottom}px`);
+      ref.style.setProperty("--footnote-hit-left", `${area.left}px`);
+      ref.dataset.footnoteHitArea = "";
+    });
+  };
+
+  // 휴대폰은 주소 창이 접히고 펴질 때도 resize가 오므로 폭이 바뀔 때만 자리를 다시 잽니다
+  const handleResize = () => {
+    const width = document.documentElement.clientWidth;
+    if (width === viewportWidth) return;
+
+    viewportWidth = width;
+    updateHitAreas();
+    place();
+  };
+
+  const handleToggle = (event: Event) => {
+    if (event.target instanceof HTMLDetailsElement) updateHitAreas();
+  };
+
+  // popover를 모르는 브라우저에서는 상자를 만들지 않고 지금처럼 글 끝 각주로 옮겨 갑니다
+  if (refs.length > 0 && footnotes && "popover" in HTMLElement.prototype) {
+    refs.forEach((ref) => {
+      ref.setAttribute("aria-expanded", "false");
+      ref.setAttribute("aria-controls", POPOVER_ID);
+      ref.addEventListener("pointerenter", handleRefPointerEnter);
+      ref.addEventListener("pointermove", handleRefPointerMove);
+      ref.addEventListener("pointerleave", handleRefPointerLeave);
+    });
+    (refs[0].closest("sup") ?? refs[0]).after(popover);
+    popover.addEventListener("pointerenter", handlePopoverPointerEnter);
+    popover.addEventListener("pointerleave", handlePopoverPointerLeave);
+    popover.addEventListener("pointerdown", handlePopoverPointerDown);
+    footnotes.dataset.footnotePopoverReady = "";
+    updateHitAreas();
+    document.fonts.ready.then(updateHitAreas);
+    document.fonts.addEventListener("loadingdone", updateHitAreas);
+    document.addEventListener("click", handleClick);
+    document.addEventListener("keydown", handleKeydown);
+    document.addEventListener("focusin", handleFocusIn);
+    document.addEventListener("pointermove", handleDocumentPointerMove);
+    document.addEventListener("toggle", handleToggle, true);
+    window.addEventListener("resize", handleResize);
+  }
+</script>
 
 <style>
   .container {
@@ -175,6 +447,22 @@ const { Content } = await renderPost(slug);
     line-height: 0;
   }
 
+  /*
+   * 각주 번호를 누르거나 마우스를 올리는 범위. 숫자마다 글자 폭이 달라(휴대폰에서 1은 5.9px, 23은 16.1px) 번호 가운데의 24 × 24px로 맞춥니다(WCAG 2.5.8).
+   * 줄 높이와 앞뒤 글자 자리가 바뀌지 않게 번호 위에 겹친 빈 상자로 넓힙니다. 초점 테두리와 올림 표시는 지금처럼 번호 글자에만 그립니다.
+   * 쪽마다 넓힐 거리는 옆 링크와 붙은 다른 번호를 덮지 않게 스크립트가 재어 넘깁니다(utils/getFootnoteHitArea). 스크립트가 돌지 않으면 번호 글자만 누릅니다.
+   */
+  .container :global(a[data-footnote-ref][data-footnote-hit-area]) {
+    position: relative;
+  }
+
+  .container :global(a[data-footnote-ref][data-footnote-hit-area])::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--footnote-hit-top)) calc(-1 * var(--footnote-hit-right))
+      calc(-1 * var(--footnote-hit-bottom)) calc(-1 * var(--footnote-hit-left));
+  }
+
   .container > :global([data-footnotes] > ol) {
     padding-left: 1.4em;
     color: var(--color-text-muted);
@@ -221,6 +509,77 @@ const { Content } = await renderPost(slug);
     display: block;
     width: fit-content;
     padding-block: var(--space-1);
+  }
+
+  /*
+   * 각주 상자가 도는 화면에서는 번호에서 바로 각주를 읽으므로 글 끝 각주 구획을 그리지 않습니다. 상자는 숨긴 구획의 항목을 베껴 보입니다.
+   * 스크립트가 돌지 않거나 popover를 모르는 브라우저와 종이에서는 구획을 그대로 그립니다. 목차의 각주 항목은 TocList가 함께 숨깁니다
+   */
+  @media screen {
+    .container > :global([data-footnotes][data-footnote-popover-ready]) {
+      display: none;
+    }
+  }
+
+  /*
+   * 각주 상자. 스크립트가 만들어 연 번호 바로 뒤에 두고, popover로 맨 위 층에 그려서 표나 접는 칸에 잘리지 않습니다.
+   * 맨 위 층의 position: absolute는 문서 왼쪽 위를 기준으로 하므로 스크롤해도 번호를 따라갑니다. 자리는 스크립트가 정합니다.
+   * 내용은 글 끝 각주 목록의 그 항목과 같은 모양(body-sm, 보조색, 7.2 링크)입니다.
+   * 번호 바로 뒤에 놓여 문단 · 굵은 글 · 표 칸의 글자 설정을 물려받으므로 글자 설정을 모두 다시 정합니다.
+   */
+  .container :global([data-footnote-popover]) {
+    /* 스크립트가 읽는 번호와 상자 사이 거리 */
+    --footnote-popover-gap: var(--space-2);
+
+    position: absolute;
+    inset: auto;
+    width: max-content;
+    max-width: min(calc(var(--content-width) / 2), calc(100vw - 2 * var(--page-padding-inline)));
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-body-sm);
+    font-style: normal;
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-body-sm);
+    letter-spacing: normal;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .container :global([data-footnote-popover] > * + *) {
+    margin-top: var(--space-2);
+  }
+
+  .container :global([data-footnote-popover] a) {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-decoration-thickness: var(--border-width);
+    text-underline-offset: 3px;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .container :global([data-footnote-popover] a:visited) {
+    color: var(--color-link-visited);
+  }
+
+  .container :global([data-footnote-popover] a:hover) {
+    color: var(--color-accent-hover);
+    text-decoration-thickness: var(--border-width-strong);
+  }
+
+  /* 본문 속 코드(7.14)와 같되, 상자 바탕이 --color-surface라서 코드 바탕은 페이지 바탕으로 둡니다 */
+  .container :global([data-footnote-popover] code:not(pre code)) {
+    padding: 1px 6px;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: var(--color-code-text);
+    font-size: 0.9em;
   }
 
   .container > :global(hr) {
@@ -303,6 +662,11 @@ const { Content } = await renderPost(slug);
 
     /* 종이에서는 읽던 곳으로 옮겨 갈 수 없으므로 돌아가기 링크 줄을 그리지 않습니다 */
     .container > :global([data-footnotes] > ol a[data-footnote-backref]) {
+      display: none;
+    }
+
+    /* 열어 둔 각주 상자는 종이에 그리지 않습니다. 같은 내용이 글 끝 각주 목록에 있습니다 */
+    .container :global([data-footnote-popover]) {
       display: none;
     }
 

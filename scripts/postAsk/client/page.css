@@ -1,5 +1,6 @@
 /*
- * 글 페이지에 붙는 표시입니다. 요청 기능을 켠 동안에만 보이고, 요소의 자리와 크기는 바꾸지 않습니다(outline과 box-shadow만 씀).
+ * 글 페이지에 붙는 표시입니다. 요청 기능을 켠 동안에만 보이고, 본문 요소의 자리와 크기는 바꾸지 않습니다(outline과 box-shadow만 씀).
+ * 하나만 다릅니다. 화면에서 숨겨 둔 글 끝 각주 구획은 켠 동안 다시 그려, 각주 정의를 눌러 요청할 수 있게 합니다.
  * 값은 src/shared/styles/tokens.css의 토큰입니다.
  */
 post-ask-slot {
@@ -16,6 +17,11 @@ html[data-post-ask="on"] [data-post-ask-active] {
   outline: var(--border-width-strong) solid var(--color-accent);
   outline-offset: var(--space-1);
   border-radius: var(--radius-sm);
+}
+
+/* 본문 부품의 숨김 규칙이 더 구체적이라 !important로 이깁니다. 본문 아래에 붙으므로 읽던 자리는 그대로입니다 */
+html[data-post-ask="on"] [data-footnotes] {
+  display: block !important;
 }
 
 /* 올려 둘 수 없는 화면에서는 누를 수 있는 덩이의 왼쪽에 옅은 줄을 늘 보입니다 */

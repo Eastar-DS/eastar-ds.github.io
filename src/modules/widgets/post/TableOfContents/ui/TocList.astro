@@ -45,6 +45,13 @@ const { items } = Astro.props;
     padding-left: 27px;
   }
 
+  /* 각주 상자가 도는 화면은 글 끝 각주 구획을 그리지 않으므로(PostBody) 그 제목으로 가는 항목도 그리지 않습니다 */
+  @media screen {
+    :global(html:has([data-footnotes][data-footnote-popover-ready])) .item:has([data-toc-link="footnote-label"]) {
+      display: none;
+    }
+  }
+
   .link:hover {
     color: var(--color-text);
     text-decoration: underline;
