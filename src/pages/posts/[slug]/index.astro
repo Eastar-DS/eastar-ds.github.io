@@ -3,7 +3,6 @@ import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
 
 import PostProjectLinks from "@/modules/features/post/PostProjectLinks/index.astro";
 import Comments from "@/modules/widgets/post/Comments/index.astro";
-import PostAuthor from "@/modules/widgets/post/PostAuthor/index.astro";
 import SeriesGuide from "@/modules/widgets/series/SeriesGuide/index.astro";
 import PostBody from "@/modules/widgets/post/PostBody/index.astro";
 import PostHeader from "@/modules/widgets/post/PostHeader/index.astro";
@@ -72,7 +71,6 @@ const jsonLds = [
             <PostProjectLinks slug={post.slug} />
           </Stack>
           <PostNav slug={post.slug} />
-          <PostAuthor />
           <Comments slug={post.slug} />
         </Stack>
         <ShowOn screen="wide" slot="aside">
